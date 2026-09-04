@@ -8,6 +8,7 @@ import { ArchiveWindowService } from '../../shared/services/archive-window.servi
 import { ToastService } from '../../shared/components/toast/toast.service';
 import { TranslatePipe } from '../../shared/pipes/translate.pipe';
 import { ArchiveWindowComponent } from '../../shared/components/archive-window/archive-window.component';
+import { ArchiveSummaryComponent } from '../../shared/components/archive-summary/archive-summary.component';
 import {
   NumberSetListComponent,
   NumberSetItem,
@@ -25,7 +26,7 @@ import {
   imports: [
     FormsModule,
     TranslatePipe,
-    ArchiveWindowComponent,
+    ArchiveSummaryComponent,
     NumberSetListComponent,
     AnalyzeModalComponent,
   ],
@@ -35,7 +36,7 @@ import {
       <h2>{{ 'stats.title' | translate }}</h2>
       <p>{{ 'stats.subtitle' | translate }}</p>
 
-      <app-archive-window />
+      <app-archive-summary />
 
       <div class="form-grid">
         <div class="form-row">

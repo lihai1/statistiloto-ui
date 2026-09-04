@@ -82,8 +82,13 @@ export interface UserProfileResponse {
 export interface SimulateRequest {
   form: number[];
   strong: number;
-  from?: string;
-  to?: string;
+  /** Archive window — historical-draw range loaded as context. */
+  archiveFrom?: string;
+  archiveTo?: string;
+  /** Simulate window — sub-range of draws to backtest against.
+   *  When unset, the service falls back to the archive window. */
+  simulateFrom?: string;
+  simulateTo?: string;
   ticketCost?: number;
   prizeAmounts?: number[];
 }

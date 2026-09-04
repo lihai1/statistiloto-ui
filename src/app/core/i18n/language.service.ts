@@ -17,13 +17,17 @@ export class LanguageService {
   readonly lang = computed(() => this._lang());
   readonly isRtl = computed(() => this._lang() === 'he');
 
+  private readonly storageKey = 'statistiloto-lang';
+
   constructor() {
+    this.restoreLang();
     this.applyDir();
   }
 
   setLang(lang: Lang): void {
     this._lang.set(lang);
     this.applyDir();
+    this.persistLang(lang);
   }
 
   toggle(): void {
@@ -46,6 +50,17 @@ export class LanguageService {
     const dir = this.isRtl() ? 'rtl' : 'ltr';
     document.documentElement.dir = dir;
     document.documentElement.lang = this._lang();
+  }
+
+  private persistLang(lang: Lang): void {
+    try { localStorage.setItem(this.storageKey, lang); } catch { /* SSR / privacy mode */ }
+  }
+
+  private restoreLang(): void {
+    try {
+      const saved = localStorage.getItem(this.storageKey) as Lang | null;
+      if (saved === 'he' || saved === 'en') this._lang.set(saved);
+    } catch { /* SSR / privacy mode — keep default 'he' */ }
   }
 }
 
@@ -282,6 +297,11 @@ const he: Record<string, string> = {
   'simulate.selectSaved': '— בחר סט שמור —',
   'simulate.noSaved': 'אין מספרים שמורים. שמור מספרים בדף "המספרים שלי" או "הגרל".',
   'simulate.loadedSaved': 'מספרים שמורים נטענו',
+  'simulate.archiveRange': 'טווח ארכיון',
+  'simulate.backtestRange': 'טווח בדיקה (בקטסט)',
+  'simulate.backtestFrom': 'תאריך התחלת בדיקה',
+  'simulate.backtestTo': 'תאריך סוף בדיקה',
+  'simulate.backtestHint': 'בחר את תקופת ההגרלות שבה תבדוק את המספרים שלך.',
 
   // ── Saved numbers ──
   'saved.title': 'המספרים שלי',
@@ -299,6 +319,10 @@ const he: Record<string, string> = {
   'archive.title': 'טווח ארכיון',
   'archive.from': 'תאריך התחלת ארכיון',
   'archive.to': 'תאריך סוף ארכיון',
+  'archive.edit': 'ערוך',
+  'archive.apply': 'החל',
+  'archive.summary': 'טווח ארכיון: {from} — {to}',
+  'archive.openPopover': 'פתח טווח ארכיון',
 
   // ── Common ──
   'common.error': 'שגיאה',
@@ -307,6 +331,170 @@ const he: Record<string, string> = {
   'common.calculate': 'מחשב',
   'common.count': '{count}',
   'common.loadingMore': 'טוען נתונים נוספים...',
+  'common.retry': 'נסה שוב',
+  'common.back': 'חזור',
+  'common.backHome': 'חזור לדף הבית',
+  'common.offline': 'אין חיבור לאינטרנט — חלק מהתכונות לא יעבדו',
+  'common.rateLimited': 'יותר מדי בקשות, נסה עוד רגע',
+  'common.serviceUnavailable': 'השירות זמנית לא זמין',
+  'common.sessionExpired': 'החיבור פג תוקף, מחבר מחדש...',
+
+  // ── Age gate ──
+  'ageGate.title': 'אימות גיל',
+  'ageGate.body': 'אפליקציה זו מיועדת לבני 18 ומעלה בלבד.',
+  'ageGate.confirm': 'אני בן 18 ומעלה',
+  'ageGate.decline': 'אני מתחת לגיל 18',
+  'ageGate.declined': 'מצטערים, האפליקציה מיועדת לבני 18 ומעלה בלבד.',
+  'ageGate.declinedBody': 'אינך יכול להשתמש באפליקציה זו.',
+
+  // ── Responsible gambling ──
+  'rg.banner': 'למטרות בידור בלבד · 18+ · הימור יכול להיות ממכר',
+  'rg.title': 'הימור אחראי',
+  'rg.intro': 'סטטיסטילוטו הוא כלי ניתוח סטטיסטי למטרות בידור בלבד. האלגוריתם אינו מבטיח זכייה.',
+  'rg.helpline': 'קו עזר למכורים להימורים: 1-800-200-900',
+  'rg.helplineUrl': 'https://www.himurit.org.il',
+  'rg.selfExclusion': 'החרגה עצמית',
+  'rg.selfExclusionDesc': 'בחר תקופת החרגה. במהלך התקופה לא תוכל להתחבר לחשבונך.',
+  'rg.exclude7': 'החרגה ל-7 ימים',
+  'rg.exclude30': 'החרגה ל-30 ימים',
+  'rg.exclude90': 'החרגה ל-90 ימים',
+  'rg.excludePermanent': 'החרגה קבועה',
+  'rg.excluded': 'החשבון הוחרג. ניתן לחזור לאחר תום תקופת ההחרגה.',
+  'rg.spendTracking': 'מעקב הוצאות',
+  'rg.spend30days': 'הוצאות סימולציה ב-30 ימים אחרונים',
+  'rg.noSpend': 'אין הוצאות סימולציה ב-30 ימים אחרונים',
+  'rg.takeBreak': 'הפסקה קצרה',
+  'rg.takeBreakDesc': 'קח הפסקה של 24 שעות מהאפליקציה.',
+  'rg.breakActive': 'הפסקה פעילה עד {{time}}',
+  'rg.resources': 'משאבים נוספים',
+  'rg.disclaimer': 'האלגוריתם הסטטיסטי אינו מבטיח זכייה. הגרלות הן משחק מזל בלבד.',
+
+  // ── Legal: Terms ──
+  'terms.title': 'תנאי שימוש',
+  'terms.intro': 'בשימוש באפליקציית סטטיסטילוטו הנך מסכים לתנאים הבאים:',
+  'terms.s1Title': '1. תיאור השירות',
+  'terms.s1Body': 'סטטיסטילוטו הוא כלי ניתוח סטטיסטי המנתח דפוסים היסטוריים של הגרלות הלוטו הישראלי. השירות אינו מבטיח זכייה ואינו מהווה ייעוץ פיננסי.',
+  'terms.s2Title': '2. הגבלת אחריות',
+  'terms.s2Body': 'השירות מסופק "כמות שהוא" ללא אחריות כלשהי. האלגוריתם הסטטיסטי אינו מבטיח תוצאות. הגרלות הן משחק מזל ואינן ניתנות לחיזוי.',
+  'terms.s3Title': '3. שימוש הולם',
+  'terms.s3Body': 'המשתמש מתחייב להשתמש בשירות למטרות בידור בלבד ולא למטרות מסחריות. אין להשתמש באפליקציה כדי לעודד הימורים בלתי אחראיים.',
+  'terms.s4Title': '4. גיל',
+  'terms.s4Body': 'השימוש באפליקציה מוגבל לבני 18 ומעלה בלבד.',
+  'terms.s5Title': '5. הימור אחראי',
+  'terms.s5Body': 'הימור יכול להיות ממכר. אם הרגלי ההימור שלך משפיעים על חייך, פנה לקו העזר: 1-800-200-900.',
+  'terms.s6Title': '6. פרטיות',
+  'terms.s6Body': 'ראה מדיניות הפרטיות שלנו לפרטים על איסוף ושימוש בנתונים.',
+
+  // ── Legal: Privacy ──
+  'privacy.title': 'מדיניות פרטיות',
+  'privacy.intro': 'סטטיסטילוטו מכבדת את פרטיותך. הנה מה שאנו אוספים וכיצד אנו משתמשים בו:',
+  'privacy.s1Title': 'נתונים שאנו אוספים',
+  'privacy.s1Body': 'אנו אוספים: כתובת אימייל ושם משתמש (דרך Keycloak), המספרים ששמרת, היסטוריית שיחות עם העוזר החכם, ונתוני שימוש (צריכת טוקנים).',
+  'privacy.s2Title': 'איך אנו משתמשים בנתונים',
+  'privacy.s2Body': 'הנתונים משמשים לספק את השירות, לשמור את המספרים שלך, ולשפר את העוזר החכם. איננו מוכרים נתונים לצדדים שלישיים.',
+  'privacy.s3Title': 'האם אנו עוקבים אחריך',
+  'privacy.s3Body': 'איננו משתמשים בעוגיות מעקב או בשירותי אנליטיקה צד-שלישי המזהים אותך.',
+  'privacy.s4Title': 'הזכויות שלך (GDPR)',
+  'privacy.s4Body': 'יש לך זכות לגשת לנתונים שלך, לתקן אותם, ולמחוק אותם. פנה למחיקת חשבון מדף הפרופיל.',
+  'privacy.s5Title': 'אבטחת נתונים',
+  'privacy.s5Body': 'הנתונים מאוחסנים במסד נתונים מוגן. הסיסמאות מנוהלות על ידי Keycloak ואינן מאוחסנות במסד הנתונים של האפליקציה.',
+
+  // ── Profile ──
+  'nav.profile': 'פרופיל',
+  'nav.pricing': 'מחירון',
+  'profile.title': 'הפרופיל שלי',
+  'profile.name': 'שם',
+  'profile.email': 'אימייל',
+  'profile.tier': 'רמת מנוי',
+  'profile.tierFree': 'חינם',
+  'profile.tierPaid': 'בתשלום',
+  'profile.tierAdmin': 'מנהל',
+  'profile.memberSince': 'חבר מאז',
+  'profile.savedCount': 'מספרים שמורים',
+  'profile.chatSessions': 'שיחות עוזר חכם',
+  'profile.quotaUsed': 'מכסה בשימוש',
+  'profile.actions': 'פעולות חשבון',
+  'profile.changePassword': 'שינוי סיסמה',
+  'profile.manageAccount': 'ניהול חשבון Keycloak',
+  'profile.downloadData': 'הורדת הנתונים שלי',
+  'profile.deleteAccount': 'מחיקת חשבון',
+  'profile.deleteConfirm': 'האם אתה בטוח? פעולה זו תמחק את כל הנתונים שלך ואינה הפיכה.',
+  'profile.upgrade': 'שדרג את החשבון',
+  'profile.upgradeDesc': 'שדרג למנוי בתשלום לקבלת גישה מלאה לכל התכונות.',
+  'profile.tierBadge.free': 'חינם',
+  'profile.tierBadge.paid': 'בתשלום',
+  'profile.tierBadge.admin': 'מנהל',
+
+  // ── Pricing ──
+  'pricing.title': 'תוכניות מחיר',
+  'pricing.subtitle': 'בחר את התוכנית המתאימה לך',
+  'pricing.free': 'חינם',
+  'pricing.paid': 'בתשלום',
+  'pricing.freeDesc': 'למתחילים',
+  'pricing.paidDesc': 'למשתמשים רציניים',
+  'pricing.feature.generate': 'הגרלת טפסים',
+  'pricing.feature.generateFree': 'עד 5 ביום',
+  'pricing.feature.generatePaid': 'ללא הגבלה',
+  'pricing.feature.simulate': 'סימולציות',
+  'pricing.feature.simulateFree': 'עד 3 ביום',
+  'pricing.feature.simulatePaid': 'ללא הגבלה',
+  'pricing.feature.chat': 'שיחות עוזר חכם',
+  'pricing.feature.chatFree': 'שיחה אחת',
+  'pricing.feature.chatPaid': '15 שיחות',
+  'pricing.feature.ai': 'גישה ל-AI',
+  'pricing.feature.aiFree': 'מוגבל',
+  'pricing.feature.aiPaid': 'מלא',
+  'pricing.feature.stats': 'סטטיסטיקה וניתוח',
+  'pricing.feature.statsFree': 'מלא',
+  'pricing.feature.statsPaid': 'מלא',
+  'pricing.upgrade': 'שדרג עכשיו',
+  'pricing.contactUpgrade': 'צור קשר לשדרוג',
+  'pricing.currentPlan': 'התוכנית הנוכחית',
+
+  // ── Onboarding ──
+  'onboarding.welcome': 'ברוכים הבאים לסטטיסטילוטו!',
+  'onboarding.skip': 'דלג',
+  'onboarding.next': 'הבא',
+  'onboarding.done': 'התחל',
+  'onboarding.step1Title': 'הגרל טפסים חכמים',
+  'onboarding.step1Body': 'האלגוריתם שלנו מנתח דפוסים היסטוריים ומייצר טפסים שמעולם לא זכו.',
+  'onboarding.step2Title': 'שמור את מספרי המזל',
+  'onboarding.step2Body': 'בחר את מספרי המזל שלך והשתמש בהם בכל הגרלה.',
+  'onboarding.step3Title': 'שאל את העוזר החכם',
+  'onboarding.step3Body': 'העוזר החכם יכול לענות על שאלות, לנתח נתונים, ולעזור בבחירת מספרים.',
+
+  // ── Not found ──
+  'notFound.title': '404 — הדף לא נמצא',
+  'notFound.body': 'הדף שחיפשת אינו קיים או הועבר.',
+  'notFound.emoji': '🎲',
+
+  // ── Empty states ──
+  'empty.saved': 'אין מספרים שמורים עדיין',
+  'empty.savedCta': 'הגרל טופס ראשון',
+  'empty.assistant': 'אין שיחות קודמות',
+  'empty.assistantCta': 'שאל את השאלה הראשונה שלך',
+  'empty.lucky': 'עדיין לא בחרת מספרי מזל',
+  'empty.luckyCta': 'בחר מספרי מזל עכשיו',
+  'empty.statistics': 'אין תוצאות עדיין',
+  'empty.statisticsCta': 'הרץ ניתוח ראשון',
+  'empty.generate': 'אין טפסים מוגרלים',
+  'empty.generateCta': 'הגרל טופס עכשיו',
+  'empty.simulate': 'אין תוצאות סימולציה',
+  'empty.simulateCta': 'הרץ סימולציה ראשונה',
+  'empty.analyze': 'אין תוצאות ניתוח',
+  'empty.analyzeCta': 'נתח מספרים עכשיו',
+
+  // ── PWA install ──
+  'pwa.install': 'התקן את האפליקציה',
+  'pwa.installBody': 'התקן את סטטיסטילוטו למסך הבית לגישה מהירה.',
+  'pwa.installNow': 'התקן',
+  'pwa.later': 'אולי מאוחר יותר',
+
+  // ── Tier / paywall ──
+  'tier.limitReached': 'הגעת למכסה היומית',
+  'tier.limitBody': 'הגעת למכסה היומית למשתמש חינמי. שדרג ל-Paid ללא הגבלה.',
+  'tier.upgrade': 'שדרג ל-Paid',
+  'tier.remaining': 'נותרו {{count}} מתוך {{limit}}',
 };
 
 const en: Record<string, string> = {
@@ -540,6 +728,11 @@ const en: Record<string, string> = {
   'simulate.selectSaved': '— Select a saved set —',
   'simulate.noSaved': 'No saved numbers. Save numbers in "My Numbers" or "Generate" first.',
   'simulate.loadedSaved': 'Saved numbers loaded',
+  'simulate.archiveRange': 'Archive range',
+  'simulate.backtestRange': 'Backtest range',
+  'simulate.backtestFrom': 'Backtest start date',
+  'simulate.backtestTo': 'Backtest end date',
+  'simulate.backtestHint': 'Choose the period of draws to test your numbers against.',
 
   // ── Saved numbers ──
   'saved.title': 'My Numbers',
@@ -557,6 +750,10 @@ const en: Record<string, string> = {
   'archive.title': 'Archive Range',
   'archive.from': 'Archive start date',
   'archive.to': 'Archive end date',
+  'archive.edit': 'Edit',
+  'archive.apply': 'Apply',
+  'archive.summary': 'Archive range: {from} — {to}',
+  'archive.openPopover': 'Open archive range',
 
   // ── Common ──
   'common.error': 'Error',
@@ -565,4 +762,168 @@ const en: Record<string, string> = {
   'common.calculate': 'Computing',
   'common.count': '{count}',
   'common.loadingMore': 'Loading more...',
+  'common.retry': 'Retry',
+  'common.back': 'Back',
+  'common.backHome': 'Back to home',
+  'common.offline': 'No internet connection — some features may not work',
+  'common.rateLimited': 'Too many requests, please try again in a moment',
+  'common.serviceUnavailable': 'Service temporarily unavailable',
+  'common.sessionExpired': 'Session expired, reconnecting...',
+
+  // ── Age gate ──
+  'ageGate.title': 'Age Verification',
+  'ageGate.body': 'This application is intended for users 18 years and older only.',
+  'ageGate.confirm': 'I am 18 or older',
+  'ageGate.decline': 'I am under 18',
+  'ageGate.declined': 'Sorry, this app is for users 18 and older only.',
+  'ageGate.declinedBody': 'You cannot use this application.',
+
+  // ── Responsible gambling ──
+  'rg.banner': 'For entertainment only · 18+ · Gambling can be addictive',
+  'rg.title': 'Responsible Gambling',
+  'rg.intro': 'Statistiloto is a statistical analysis tool for entertainment purposes only. The algorithm does not guarantee winning.',
+  'rg.helpline': 'Gambling addiction helpline: 1-800-200-900',
+  'rg.helplineUrl': 'https://www.himurit.org.il',
+  'rg.selfExclusion': 'Self-Exclusion',
+  'rg.selfExclusionDesc': 'Choose an exclusion period. During this time you will not be able to log in.',
+  'rg.exclude7': 'Exclude for 7 days',
+  'rg.exclude30': 'Exclude for 30 days',
+  'rg.exclude90': 'Exclude for 90 days',
+  'rg.excludePermanent': 'Permanent exclusion',
+  'rg.excluded': 'Account excluded. You can return after the exclusion period ends.',
+  'rg.spendTracking': 'Spend Tracking',
+  'rg.spend30days': 'Simulation spend in last 30 days',
+  'rg.noSpend': 'No simulation spend in the last 30 days',
+  'rg.takeBreak': 'Take a Break',
+  'rg.takeBreakDesc': 'Take a 24-hour break from the app.',
+  'rg.breakActive': 'Break active until {{time}}',
+  'rg.resources': 'Additional Resources',
+  'rg.disclaimer': 'The statistical algorithm does not guarantee winning. Lotteries are games of chance only.',
+
+  // ── Legal: Terms ──
+  'terms.title': 'Terms of Service',
+  'terms.intro': 'By using the Statistiloto app, you agree to the following terms:',
+  'terms.s1Title': '1. Service Description',
+  'terms.s1Body': 'Statistiloto is a statistical analysis tool that analyzes historical patterns of the Israeli lottery. The service does not guarantee winning and is not financial advice.',
+  'terms.s2Title': '2. Limitation of Liability',
+  'terms.s2Body': 'The service is provided "as is" without any warranty. The statistical algorithm does not guarantee results. Lotteries are games of chance and cannot be predicted.',
+  'terms.s3Title': '3. Acceptable Use',
+  'terms.s3Body': 'The user agrees to use the service for entertainment purposes only and not for commercial purposes. The app must not be used to encourage irresponsible gambling.',
+  'terms.s4Title': '4. Age',
+  'terms.s4Body': 'Use of the app is restricted to users 18 years and older only.',
+  'terms.s5Title': '5. Responsible Gambling',
+  'terms.s5Body': 'Gambling can be addictive. If your gambling habits affect your life, call the helpline: 1-800-200-900.',
+  'terms.s6Title': '6. Privacy',
+  'terms.s6Body': 'See our Privacy Policy for details on data collection and use.',
+
+  // ── Legal: Privacy ──
+  'privacy.title': 'Privacy Policy',
+  'privacy.intro': 'Statistiloto respects your privacy. Here is what we collect and how we use it:',
+  'privacy.s1Title': 'Data We Collect',
+  'privacy.s1Body': 'We collect: email and username (via Keycloak), your saved numbers, chat history with the AI assistant, and usage data (token consumption).',
+  'privacy.s2Title': 'How We Use Data',
+  'privacy.s2Body': 'Data is used to provide the service, store your numbers, and improve the AI assistant. We do not sell data to third parties.',
+  'privacy.s3Title': 'Tracking',
+  'privacy.s3Body': 'We do not use tracking cookies or third-party analytics that identify you.',
+  'privacy.s4Title': 'Your Rights (GDPR)',
+  'privacy.s4Body': 'You have the right to access, correct, and delete your data. Request account deletion from the profile page.',
+  'privacy.s5Title': 'Data Security',
+  'privacy.s5Body': 'Data is stored in a protected database. Passwords are managed by Keycloak and are not stored in the app database.',
+
+  // ── Profile ──
+  'nav.profile': 'Profile',
+  'nav.pricing': 'Pricing',
+  'profile.title': 'My Profile',
+  'profile.name': 'Name',
+  'profile.email': 'Email',
+  'profile.tier': 'Subscription Tier',
+  'profile.tierFree': 'Free',
+  'profile.tierPaid': 'Paid',
+  'profile.tierAdmin': 'Admin',
+  'profile.memberSince': 'Member since',
+  'profile.savedCount': 'Saved numbers',
+  'profile.chatSessions': 'AI chat sessions',
+  'profile.quotaUsed': 'Quota used',
+  'profile.actions': 'Account Actions',
+  'profile.changePassword': 'Change Password',
+  'profile.manageAccount': 'Manage Keycloak Account',
+  'profile.downloadData': 'Download My Data',
+  'profile.deleteAccount': 'Delete Account',
+  'profile.deleteConfirm': 'Are you sure? This will delete all your data and cannot be undone.',
+  'profile.upgrade': 'Upgrade Account',
+  'profile.upgradeDesc': 'Upgrade to a paid plan for full access to all features.',
+  'profile.tierBadge.free': 'Free',
+  'profile.tierBadge.paid': 'Paid',
+  'profile.tierBadge.admin': 'Admin',
+
+  // ── Pricing ──
+  'pricing.title': 'Pricing Plans',
+  'pricing.subtitle': 'Choose the plan that fits you',
+  'pricing.free': 'Free',
+  'pricing.paid': 'Paid',
+  'pricing.freeDesc': 'For beginners',
+  'pricing.paidDesc': 'For serious users',
+  'pricing.feature.generate': 'Generate forms',
+  'pricing.feature.generateFree': 'Up to 5/day',
+  'pricing.feature.generatePaid': 'Unlimited',
+  'pricing.feature.simulate': 'Simulations',
+  'pricing.feature.simulateFree': 'Up to 3/day',
+  'pricing.feature.simulatePaid': 'Unlimited',
+  'pricing.feature.chat': 'AI chat sessions',
+  'pricing.feature.chatFree': '1 session',
+  'pricing.feature.chatPaid': '15 sessions',
+  'pricing.feature.ai': 'AI access',
+  'pricing.feature.aiFree': 'Limited',
+  'pricing.feature.aiPaid': 'Full',
+  'pricing.feature.stats': 'Statistics & analysis',
+  'pricing.feature.statsFree': 'Full',
+  'pricing.feature.statsPaid': 'Full',
+  'pricing.upgrade': 'Upgrade Now',
+  'pricing.contactUpgrade': 'Contact to upgrade',
+  'pricing.currentPlan': 'Current plan',
+
+  // ── Onboarding ──
+  'onboarding.welcome': 'Welcome to Statistiloto!',
+  'onboarding.skip': 'Skip',
+  'onboarding.next': 'Next',
+  'onboarding.done': 'Get Started',
+  'onboarding.step1Title': 'Generate Smart Forms',
+  'onboarding.step1Body': 'Our algorithm analyzes historical patterns and generates forms that have never won.',
+  'onboarding.step2Title': 'Save Your Lucky Numbers',
+  'onboarding.step2Body': 'Pick your lucky numbers and use them in every generation.',
+  'onboarding.step3Title': 'Ask the AI Assistant',
+  'onboarding.step3Body': 'The AI assistant can answer questions, analyze data, and help you pick numbers.',
+
+  // ── Not found ──
+  'notFound.title': '404 — Page Not Found',
+  'notFound.body': 'The page you were looking for does not exist or has moved.',
+  'notFound.emoji': '🎲',
+
+  // ── Empty states ──
+  'empty.saved': 'No saved numbers yet',
+  'empty.savedCta': 'Generate your first form',
+  'empty.assistant': 'No previous conversations',
+  'empty.assistantCta': 'Ask your first question',
+  'empty.lucky': 'No lucky numbers picked yet',
+  'empty.luckyCta': 'Pick lucky numbers now',
+  'empty.statistics': 'No results yet',
+  'empty.statisticsCta': 'Run your first analysis',
+  'empty.generate': 'No forms generated',
+  'empty.generateCta': 'Generate a form now',
+  'empty.simulate': 'No simulation results',
+  'empty.simulateCta': 'Run your first simulation',
+  'empty.analyze': 'No analysis results',
+  'empty.analyzeCta': 'Analyze numbers now',
+
+  // ── PWA install ──
+  'pwa.install': 'Install the App',
+  'pwa.installBody': 'Install Statistiloto to your home screen for quick access.',
+  'pwa.installNow': 'Install',
+  'pwa.later': 'Maybe later',
+
+  // ── Tier / paywall ──
+  'tier.limitReached': 'Daily Limit Reached',
+  'tier.limitBody': 'You have reached the daily free-tier limit. Upgrade to Paid for unlimited access.',
+  'tier.upgrade': 'Upgrade to Paid',
+  'tier.remaining': '{{count}} of {{limit}} remaining',
 };

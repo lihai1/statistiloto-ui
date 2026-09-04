@@ -6,7 +6,7 @@ import { gotoProtected } from './test-env';
  *
  * Full flow exercised:
  *   1. Navigate to /simulate (authenticated).
- *   2. Set a one-month archive window (from / to date inputs).
+ *   2. Set a one-month backtest window (simulate from / to date inputs).
  *   3. Select form size 6 (default).
  *   4. Pick exactly 6 regular numbers from the pick grid.
  *   5. Pick a strong number (1-7).
@@ -16,6 +16,9 @@ import { gotoProtected } from './test-env';
  *      - Tier summary table with 8 rows.
  *      - Draw history table with per-draw rows.
  *      - Prize source column badges (Real / Estimate).
+ *
+ * The archive window is set globally via the header popover; the simulate
+ * tab has its own independent backtest date range.
  *
  * Requires the full stack running via Docker Compose (Traefik at http://localhost),
  * with the Go gRPC service connected to a seeded PostgreSQL database.
@@ -70,7 +73,7 @@ test.describe('Simulate page — full simulation flow', () => {
     await gotoProtected(page, '/simulate');
     await expect(page.locator('h2')).toBeVisible({ timeout: 15000 });
 
-    // 2. Set a one-month archive window.
+    // 2. Set a one-month backtest window (simulate tab's own date range).
     //    Use the most recent complete month relative to today.
     const now = new Date();
     const to = new Date(now.getFullYear(), now.getMonth(), 0); // last day of previous month
@@ -79,9 +82,15 @@ test.describe('Simulate page — full simulation flow', () => {
     const fromStr = formatDateInput(from);
     const toStr = formatDateInput(to);
 
-    await page.locator('#archive-from').fill(fromStr);
-    await page.locator('#archive-to').fill(toStr);
-    await page.waitForTimeout(200);
+    // The simulate tab uses PrimeNG DatePicker with dataType="string".
+    // Type the YYYY-MM-DD value into the underlying text input.
+    const simFromInput = page.locator('#sim-from');
+    const simToInput = page.locator('#sim-to');
+    await simFromInput.fill(fromStr);
+    await simFromInput.dispatchEvent('input');
+    await simToInput.fill(toStr);
+    await simToInput.dispatchEvent('input');
+    await page.waitForTimeout(300);
 
     // 3. Verify form size defaults to 6.
     await expect(page.locator('#formSize')).toHaveValue('6');

@@ -7,7 +7,8 @@ import { LanguageService } from '../../core/i18n/language.service';
 import { ArchiveWindowService } from '../../shared/services/archive-window.service';
 import { ToastService } from '../../shared/components/toast/toast.service';
 import { TranslatePipe } from '../../shared/pipes/translate.pipe';
-import { ArchiveWindowComponent } from '../../shared/components/archive-window/archive-window.component';
+import { ArchiveSummaryComponent } from '../../shared/components/archive-summary/archive-summary.component';
+import { SimulateWindowComponent } from '../../shared/components/simulate-window/simulate-window.component';
 import { LotteryBallComponent } from '../../shared/components/lottery-ball/lottery-ball.component';
 import { NumberSetComponent } from '../../shared/components/number-set/number-set.component';
 import { subscribeWithError } from '../../shared/utils/http-loading';
@@ -27,7 +28,8 @@ import {
   imports: [
     FormsModule,
     TranslatePipe,
-    ArchiveWindowComponent,
+    ArchiveSummaryComponent,
+    SimulateWindowComponent,
     LotteryBallComponent,
     NumberSetComponent,
     DatePipe,
@@ -66,7 +68,20 @@ import {
         }
       </div>
 
-      <app-archive-window />
+      <app-archive-summary />
+
+      <div class="backtest-section">
+        <div class="backtest-header">
+          <span class="backtest-label">{{ 'simulate.backtestRange' | translate }}</span>
+          <span class="backtest-hint">{{ 'simulate.backtestHint' | translate }}</span>
+        </div>
+        <app-simulate-window
+          [fromValue]="simFrom()"
+          [toValue]="simTo()"
+          (fromChange)="onSimFromChange($event)"
+          (toChange)="onSimToChange($event)"
+        />
+      </div>
 
       <div class="form-grid">
         <div class="form-row">
@@ -295,6 +310,27 @@ import {
       background: var(--primary-soft, rgba(59, 130, 246, 0.1));
     }
     .saved-hint { font-size: 12px; color: var(--text-secondary); }
+    .backtest-section {
+      margin: 16px 0;
+      padding: 12px;
+      background: var(--bg);
+      border-radius: 8px;
+    }
+    .backtest-header {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      margin-bottom: 10px;
+    }
+    .backtest-label {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .backtest-hint {
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
     .form-grid { display: flex; gap: 16px; flex-wrap: wrap; margin: 16px 0; }
     .form-row { display: flex; flex-direction: column; gap: 4px; min-width: 140px; }
     .form-row label { font-size: 13px; color: var(--text-secondary); }
@@ -440,12 +476,46 @@ export class SimulateComponent {
   readonly strong = signal(0);
   readonly showPrizeConfig = signal(false);
 
-  /** True when the archive date range is valid (from <= to, both non-empty). */
+  /** Local backtest date range (independent of the global archive window).
+   *  Defaults the "from" date to one month ago and "to" to today, so the
+   *  initial backtest covers a recent one-month window rather than the full
+   *  archive history. */
+  readonly simFrom = signal<string>(this.oneMonthAgo());
+  readonly simTo = signal<string>(this.todayStr());
+
+  /** True when the backtest date range is valid (from <= to, both non-empty). */
   readonly dateRangeValid = computed(() => {
-    const f = this.archive.from();
-    const t = this.archive.to();
+    const f = this.simFrom();
+    const t = this.simTo();
     return !!f && !!t && f <= t;
   });
+
+  onSimFromChange(value: string): void {
+    this.simFrom.set(value);
+  }
+
+  onSimToChange(value: string): void {
+    this.simTo.set(value);
+  }
+
+  /** Returns today's date as YYYY-MM-DD. */
+  private todayStr(): string {
+    return this.toDateStr(new Date());
+  }
+
+  /** Returns the date one month before today as YYYY-MM-DD. */
+  private oneMonthAgo(): string {
+    const d = new Date();
+    d.setMonth(d.getMonth() - 1);
+    return this.toDateStr(d);
+  }
+
+  private toDateStr(d: Date): string {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
 
   // Saved numbers state
   readonly savedSets = signal<SavedNumbersResponse[]>([]);
@@ -564,8 +634,10 @@ export class SimulateComponent {
     const req: SimulateRequest = {
       form: formNums,
       strong: this.strong(),
-      from: this.archive.from(),
-      to: this.archive.to(),
+      archiveFrom: this.archive.from(),
+      archiveTo: this.archive.to(),
+      simulateFrom: this.simFrom(),
+      simulateTo: this.simTo(),
       ticketCost: this.ticketCost,
       prizeAmounts: [...this.prizeAmounts],
     };

@@ -9,6 +9,39 @@ export const routes: Routes = [
     title: 'Statistiloto',
   },
   {
+    path: 'terms',
+    loadComponent: () =>
+      import('./features/legal/terms.component').then((m) => m.TermsComponent),
+    title: 'Terms of Service',
+  },
+  {
+    path: 'privacy',
+    loadComponent: () =>
+      import('./features/legal/privacy.component').then((m) => m.PrivacyComponent),
+    title: 'Privacy Policy',
+  },
+  {
+    path: 'responsible-gambling',
+    loadComponent: () =>
+      import('./features/responsible-gambling/rg.component').then(
+        (m) => m.ResponsibleGamblingComponent,
+      ),
+    title: 'Responsible Gambling',
+  },
+  {
+    path: 'pricing',
+    loadComponent: () =>
+      import('./features/pricing/pricing.component').then((m) => m.PricingComponent),
+    title: 'Pricing',
+  },
+  {
+    path: 'profile',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/profile/profile.component').then((m) => m.ProfileComponent),
+    title: 'Profile',
+  },
+  {
     path: 'generate',
     canActivate: [authGuard],
     loadComponent: () =>
@@ -117,5 +150,10 @@ export const routes: Routes = [
       },
     ],
   },
-  { path: '**', redirectTo: '' },
+  {
+    path: '**',
+    loadComponent: () =>
+      import('./features/not-found/not-found.component').then((m) => m.NotFoundComponent),
+    title: 'Page Not Found',
+  },
 ];

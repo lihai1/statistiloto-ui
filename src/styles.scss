@@ -229,6 +229,40 @@ button.secondary {
   flex-wrap: wrap;
 }
 
+.sidebar-footer .user-info-link {
+  text-decoration: none;
+  color: inherit;
+}
+.sidebar-footer .user-info-link:hover {
+  text-decoration: none;
+}
+.sidebar-footer .footer-btn {
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 16px;
+  font-size: 14px;
+  border-radius: 6px;
+}
+.sidebar-footer .footer-legal {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--text-secondary);
+  flex-wrap: wrap;
+  margin-top: 4px;
+}
+.sidebar-footer .footer-legal a {
+  color: var(--text-secondary);
+  text-decoration: none;
+}
+.sidebar-footer .footer-legal a:hover {
+  color: var(--primary);
+  text-decoration: underline;
+}
+
 /* ── Top header bar ──────────────────────────────────────────── */
 .app-header {
   background: var(--card-bg);

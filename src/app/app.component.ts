@@ -8,6 +8,12 @@ import { ThemeService } from './core/theme/theme.service';
 import { TranslatePipe } from './shared/pipes/translate.pipe';
 import { ToastOverlayComponent } from './shared/components/toast/toast-overlay.component';
 import { AgentWidgetComponent } from './shared/components/agent-widget/agent-widget.component';
+import { AgeGateComponent } from './shared/components/age-gate/age-gate.component';
+import { RgBannerComponent } from './shared/components/rg-banner/rg-banner.component';
+import { OnboardingTourComponent } from './shared/components/onboarding-tour/onboarding-tour.component';
+import { InstallPromptComponent } from './shared/components/install-prompt/install-prompt.component';
+import { OfflineBannerComponent } from './shared/components/offline-banner/offline-banner.component';
+import { ArchiveWindowPopoverComponent } from './shared/components/archive-window-popover/archive-window-popover.component';
 
 @Component({
   selector: 'app-root',
@@ -19,10 +25,24 @@ import { AgentWidgetComponent } from './shared/components/agent-widget/agent-wid
     TranslatePipe,
     ToastOverlayComponent,
     AgentWidgetComponent,
+    AgeGateComponent,
+    RgBannerComponent,
+    OnboardingTourComponent,
+    InstallPromptComponent,
+    OfflineBannerComponent,
+    ArchiveWindowPopoverComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="app-layout">
+      <!-- Age gate (first-visit interstitial) -->
+      <app-age-gate />
+
+      <!-- Onboarding tour (first authenticated visit) -->
+      @if (auth.isAuthenticated()) {
+        <app-onboarding-tour />
+      }
+
       <!-- Scrim for mobile sidebar overlay -->
       @if (sidebarOpen() && isMobile()) {
         <div class="sidebar-scrim" (click)="toggleSidebar()"></div>
@@ -82,11 +102,14 @@ import { AgentWidgetComponent } from './shared/components/agent-widget/agent-wid
 
         <div class="sidebar-footer">
           @if (auth.isAuthenticated()) {
-            <div class="user-info">
-              <i class="pi pi-user"></i>
-              <span>{{ auth.username() }}</span>
-            </div>
+            <a routerLink="/profile" class="user-info-link">
+              <div class="user-info">
+                <i class="pi pi-user"></i>
+                <span>{{ auth.username() }}</span>
+              </div>
+            </a>
             <div class="footer-actions">
+              <a routerLink="/profile" class="secondary footer-btn">{{ 'nav.profile' | translate }}</a>
               <button class="secondary" (click)="auth.logout()">{{ 'auth.logout' | translate }}</button>
             </div>
           } @else {
@@ -95,16 +118,28 @@ import { AgentWidgetComponent } from './shared/components/agent-widget/agent-wid
               <button class="secondary" (click)="auth.register()">{{ 'auth.register' | translate }}</button>
             </div>
           }
+          <div class="footer-legal">
+            <a routerLink="/terms">{{ 'terms.title' | translate }}</a>
+            <span>·</span>
+            <a routerLink="/privacy">{{ 'privacy.title' | translate }}</a>
+            <span>·</span>
+            <a routerLink="/responsible-gambling">{{ 'rg.title' | translate }}</a>
+          </div>
         </div>
       </aside>
 
       <!-- Main content area -->
       <div class="app-main" [class.sidebar-collapsed]="!sidebarOpen() && !isMobile()">
+        <app-install-prompt />
+        <app-offline-banner />
         <header class="app-header">
           <button class="menu-toggle" (click)="toggleSidebar()" aria-label="menu">
             <i class="pi pi-bars"></i>
           </button>
           <span class="header-spacer"></span>
+          @if (auth.isAuthenticated()) {
+            <app-archive-window-popover />
+          }
           <div class="header-actions">
             <button class="theme-toggle" (click)="theme.toggle()" aria-label="toggle dark mode">
               <i class="pi" [class.pi-sun]="theme.isDark()" [class.pi-moon]="!theme.isDark()"></i>
@@ -116,6 +151,11 @@ import { AgentWidgetComponent } from './shared/components/agent-widget/agent-wid
         <main class="app-content">
           <router-outlet />
         </main>
+
+        <!-- Responsible gambling banner (authenticated pages only) -->
+        @if (auth.isAuthenticated()) {
+          <app-rg-banner />
+        }
       </div>
 
       <!-- Bottom tab bar (mobile only) -->
@@ -137,8 +177,8 @@ import { AgentWidgetComponent } from './shared/components/agent-widget/agent-wid
             <i class="pi pi-cog"></i>{{ 'nav.admin' | translate }}
           </a>
         } @else {
-          <a routerLink="/saved" routerLinkActive="active">
-            <i class="pi pi-bookmark"></i>{{ 'nav.saved' | translate }}
+          <a routerLink="/profile" routerLinkActive="active">
+            <i class="pi pi-user"></i>{{ 'nav.profile' | translate }}
           </a>
         }
       </nav>

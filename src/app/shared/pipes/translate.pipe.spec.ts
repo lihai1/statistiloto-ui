@@ -14,10 +14,15 @@ describe('TranslatePipe', () => {
   let lang: LanguageService;
 
   beforeEach(() => {
+    localStorage.clear();
     TestBed.configureTestingModule({
       imports: [HostComponent],
     });
     lang = TestBed.inject(LanguageService);
+  });
+
+  afterEach(() => {
+    localStorage.clear();
   });
 
   it('should translate in Hebrew by default', () => {

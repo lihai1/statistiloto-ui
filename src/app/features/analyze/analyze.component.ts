@@ -7,6 +7,7 @@ import { ArchiveWindowService } from '../../shared/services/archive-window.servi
 import { ToastService } from '../../shared/components/toast/toast.service';
 import { TranslatePipe } from '../../shared/pipes/translate.pipe';
 import { ArchiveWindowComponent } from '../../shared/components/archive-window/archive-window.component';
+import { ArchiveSummaryComponent } from '../../shared/components/archive-summary/archive-summary.component';
 import { LotteryBallComponent } from '../../shared/components/lottery-ball/lottery-ball.component';
 import { AnalyzeModalComponent } from '../../shared/components/analyze-modal/analyze-modal.component';
 import {
@@ -26,7 +27,7 @@ import { AnalyzedGroup, groupBySize } from '../../shared/utils/arrays-filter';
   standalone: true,
   imports: [
     TranslatePipe,
-    ArchiveWindowComponent,
+    ArchiveSummaryComponent,
     LotteryBallComponent,
     AnalyzeModalComponent,
     NumberSetListComponent,
@@ -37,7 +38,7 @@ import { AnalyzedGroup, groupBySize } from '../../shared/utils/arrays-filter';
       <h2>{{ 'analyze.title' | translate }}</h2>
       <p>{{ 'analyze.subtitle' | translate }}</p>
 
-      <app-archive-window />
+      <app-archive-summary />
 
       @if (selected().length > 0) {
         <div class="selected-section">

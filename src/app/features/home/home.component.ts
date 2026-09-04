@@ -31,6 +31,7 @@ import { TranslatePipe } from '../../shared/pipes/translate.pipe';
           </a>
         </div>
       }
+      <p class="rg-disclaimer">{{ 'rg.disclaimer' | translate }}</p>
     </section>
   `,
   styles: [`
@@ -57,6 +58,11 @@ import { TranslatePipe } from '../../shared/pipes/translate.pipe';
     .ai-cta:hover {
       background: var(--primary-dark);
       color: white !important;
+    }
+    .rg-disclaimer {
+      margin-top: 32px;
+      font-size: 12px;
+      color: var(--text-secondary);
     }
   `],
 })

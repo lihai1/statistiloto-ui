@@ -1,26 +1,55 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { DatePickerModule } from 'primeng/datepicker';
 import { ArchiveWindowService } from '../../services/archive-window.service';
 import { TranslatePipe } from '../../pipes/translate.pipe';
 
 /**
  * Shared archive date-range control. Bound to the ArchiveWindowService
  * so all features share one window.
+ *
+ * Uses PrimeNG DatePicker for a richer UX (calendar popup, icon, clear
+ * button, keyboard navigation) than a bare native `<input type="date">`.
+ * `dataType="string"` + `dateFormat="yy-mm-dd"` keeps the ngModel value
+ * as a `YYYY-MM-DD` string — the exact format the API expects — so no
+ * Date↔string conversion is needed.
  */
 @Component({
   selector: 'app-archive-window',
   standalone: true,
-  imports: [FormsModule, TranslatePipe],
+  imports: [FormsModule, DatePickerModule, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="archive-window">
       <div class="form-row">
         <label for="archive-from">{{ 'archive.from' | translate }}</label>
-        <input id="archive-from" type="date" [ngModel]="archive.from()" (ngModelChange)="archive.setFrom($event)" />
+        <p-datepicker
+          inputId="archive-from"
+          [ngModel]="archive.from()"
+          (ngModelChange)="archive.setFrom($event)"
+          dataType="string"
+          dateFormat="yy-mm-dd"
+          [showIcon]="true"
+          icon="pi pi-calendar"
+          [showClear]="true"
+          [showButtonBar]="true"
+          appendTo="body"
+        />
       </div>
       <div class="form-row">
         <label for="archive-to">{{ 'archive.to' | translate }}</label>
-        <input id="archive-to" type="date" [ngModel]="archive.to()" (ngModelChange)="archive.setTo($event)" />
+        <p-datepicker
+          inputId="archive-to"
+          [ngModel]="archive.to()"
+          (ngModelChange)="archive.setTo($event)"
+          dataType="string"
+          dateFormat="yy-mm-dd"
+          [showIcon]="true"
+          icon="pi pi-calendar"
+          [showClear]="true"
+          [showButtonBar]="true"
+          appendTo="body"
+        />
       </div>
     </div>
   `,
@@ -38,11 +67,6 @@ import { TranslatePipe } from '../../pipes/translate.pipe';
     .form-row label {
       font-size: 13px;
       color: var(--text-secondary);
-    }
-    input[type="date"] {
-      padding: 6px 8px;
-      border: 1px solid var(--border);
-      border-radius: 4px;
     }
   `],
 })

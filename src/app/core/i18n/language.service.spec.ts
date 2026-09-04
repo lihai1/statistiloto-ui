@@ -5,8 +5,13 @@ describe('LanguageService', () => {
   let service: LanguageService;
 
   beforeEach(() => {
+    localStorage.clear();
     TestBed.configureTestingModule({});
     service = TestBed.inject(LanguageService);
+  });
+
+  afterEach(() => {
+    localStorage.clear();
   });
 
   it('should default to Hebrew', () => {

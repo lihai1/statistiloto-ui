@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Router } from '@angular/router';
 import { ApiService } from '../../core/api/api.service';
 import { LanguageService } from '../../core/i18n/language.service';
 import { ToastService } from '../../shared/components/toast/toast.service';
@@ -9,6 +10,7 @@ import {
   NumberSetItem,
 } from '../../shared/components/number-set-list/number-set-list.component';
 import { AnalyzeModalComponent } from '../../shared/components/analyze-modal/analyze-modal.component';
+import { LoadStateComponent } from '../../shared/components/load-state/load-state.component';
 import {
   NumbersCategory,
   SavedNumbersResponse,
@@ -17,71 +19,71 @@ import {
 @Component({
   selector: 'app-saved-numbers',
   standalone: true,
-  imports: [TranslatePipe, NumberSetListComponent, AnalyzeModalComponent],
+  imports: [TranslatePipe, NumberSetListComponent, AnalyzeModalComponent, LoadStateComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="card">
       <h2>{{ 'saved.title' | translate }}</h2>
       <p>{{ 'saved.subtitle' | translate }}</p>
 
-      @if (loading()) {
-        <p>{{ 'saved.loading' | translate }}</p>
-      }
-      @if (error()) {
-        <p class="error">{{ error() }}</p>
-      }
+      <app-load-state
+        [loading]="loading()"
+        [error]="error()"
+        [empty]="allEmpty()"
+        emptyKey="empty.saved"
+        emptyCtaKey="empty.savedCta"
+        emptyIcon="pi-bookmark"
+        (retry)="load()"
+        (emptyCta)="goToGenerate()"
+      >
+        @if (forms().length > 0) {
+          <div class="group">
+            <h3 class="group-header">
+              {{ 'saved.forms' | translate }} <span class="count">{{ forms().length }}</span>
+            </h3>
+            <app-number-set-list
+              [items]="forms()"
+              [showAnalyze]="true"
+              [showSave]="false"
+              [showDelete]="true"
+              (analyze)="onAnalyze($event)"
+              (delete)="onDelete($event)"
+            />
+          </div>
+        }
 
-      @if (allEmpty() && !loading()) {
-        <p class="empty">{{ 'saved.empty' | translate }}</p>
-      }
+        @if (groups().length > 0) {
+          <div class="group">
+            <h3 class="group-header">
+              {{ 'saved.groups' | translate }} <span class="count">{{ groups().length }}</span>
+            </h3>
+            <app-number-set-list
+              [items]="groups()"
+              [showAnalyze]="true"
+              [showSave]="false"
+              [showDelete]="true"
+              (analyze)="onAnalyze($event)"
+              (delete)="onDelete($event)"
+            />
+          </div>
+        }
 
-      @if (forms().length > 0) {
-        <div class="group">
-          <h3 class="group-header">
-            {{ 'saved.forms' | translate }} <span class="count">{{ forms().length }}</span>
-          </h3>
-          <app-number-set-list
-            [items]="forms()"
-            [showAnalyze]="true"
-            [showSave]="false"
-            [showDelete]="true"
-            (analyze)="onAnalyze($event)"
-            (delete)="onDelete($event)"
-          />
-        </div>
-      }
-
-      @if (groups().length > 0) {
-        <div class="group">
-          <h3 class="group-header">
-            {{ 'saved.groups' | translate }} <span class="count">{{ groups().length }}</span>
-          </h3>
-          <app-number-set-list
-            [items]="groups()"
-            [showAnalyze]="true"
-            [showSave]="false"
-            [showDelete]="true"
-            (analyze)="onAnalyze($event)"
-            (delete)="onDelete($event)"
-          />
-        </div>
-      }
-
-      @if (lucky().length > 0) {
-        <div class="group">
-          <h3 class="group-header">
-            {{ 'saved.lucky' | translate }} <span class="count">{{ lucky().length }}</span>
-          </h3>
-          <app-number-set-list
-            [items]="lucky()"
-            [showAnalyze]="true"
-            [showSave]="false"
-            [showDelete]="true"
-            (analyze)="onAnalyze($event)"
-            (delete)="onDelete($event)"
-          />
-        </div>
-      }
+        @if (lucky().length > 0) {
+          <div class="group">
+            <h3 class="group-header">
+              {{ 'saved.lucky' | translate }} <span class="count">{{ lucky().length }}</span>
+            </h3>
+            <app-number-set-list
+              [items]="lucky()"
+              [showAnalyze]="true"
+              [showSave]="false"
+              [showDelete]="true"
+              (analyze)="onAnalyze($event)"
+              (delete)="onDelete($event)"
+            />
+          </div>
+        }
+      </app-load-state>
     </section>
 
     @if (modalOpen()) {
@@ -107,7 +109,6 @@ import {
       border-radius: 12px;
       font-size: 13px;
     }
-    .empty { color: var(--text-secondary); }
   `],
 })
 export class SavedNumbersComponent {
@@ -115,6 +116,7 @@ export class SavedNumbersComponent {
   private toast = inject(ToastService);
   protected lang = inject(LanguageService);
   private destroyRef = inject(DestroyRef);
+  private router = inject(Router);
 
   loading = signal(false);
   error = signal<string | null>(null);
@@ -135,6 +137,7 @@ export class SavedNumbersComponent {
 
   load(): void {
     this.loading.set(true);
+    this.error.set(null);
     this.api.getSavedNumbers().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (res) => {
         const forms = res
@@ -156,6 +159,10 @@ export class SavedNumbersComponent {
         this.loading.set(false);
       },
     });
+  }
+
+  goToGenerate(): void {
+    this.router.navigate(['/generate']);
   }
 
   onAnalyze(item: NumberSetItem): void {
